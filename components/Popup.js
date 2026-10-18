@@ -1,7 +1,41 @@
-
 import React, { useState, useEffect } from 'react';
 import { MdClose } from 'react-icons/md';
-import axios from 'axios';
+
+// ===== Zoho CRM webform settings =====
+// Same Zoho CRM webform as the Enquire page (components/ContactForm.js),
+// so popup enquiries become Leads in Zoho CRM instead of going to the old AWS email program.
+const ZOHO = {
+    action: "https://crm.zoho.in/crm/WebToLeadForm",
+    xnQsjsdp: "52b213634f01c06fda9863eb0023e7e44c9a70719595c6b29bbd7bddc9386dd3",
+    xmIwtLD: "9d83cd9300edc3d70b2f6d8bf0d5cbd31bf443868e5511e235874dbce4dfde80c4226c7a8d7586bba3025f5d1c57ddd6",
+    actionType: "TGVhZHM=", // "Leads"
+    returnURL: "https://www.rainyfilters.com/contact-us/enquire?submitted=true",
+};
+
+// Sends one enquiry to Zoho CRM in the background (the visitor stays on the page).
+const sendToZoho = async ({ name, phone, email, message }) => {
+    // Zoho needs a Last Name. "Rahul Bajaj" -> First: Rahul, Last: Bajaj | "Rahul" -> Last: Rahul
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    const firstName = parts.length > 1 ? parts[0].slice(0, 40) : "";
+    const lastName = (parts.length > 1 ? parts.slice(1).join(" ") : (parts[0] || "")).slice(0, 80);
+
+    const body = new URLSearchParams();
+    body.append("xnQsjsdp", ZOHO.xnQsjsdp);
+    body.append("zc_gad", "");
+    body.append("xmIwtLD", ZOHO.xmIwtLD);
+    body.append("actionType", ZOHO.actionType);
+    body.append("returnURL", ZOHO.returnURL);
+    body.append("aG9uZXlwb3Q", ""); // Zoho spam trap - must stay empty
+    body.append("First Name", firstName);
+    body.append("Last Name", lastName);
+    body.append("Phone", phone.trim());
+    body.append("Email", email.trim());
+    body.append("Description", "[Website popup - RWH Consultancy] " + message.trim());
+
+    // "no-cors": Zoho saves the lead but the browser can't read Zoho's reply.
+    // An error here means the request could not be sent at all (e.g. no internet).
+    await fetch(ZOHO.action, { method: "POST", mode: "no-cors", body });
+};
 // import { toast } from "react-toastify";
 // import "react-toastify/dist/ReactToastify.css";
 
@@ -38,10 +72,11 @@ const closeButtonStyles = {
     justifyContent: 'end'
 };
 
-const Popup = ({ setisOpenPop }) => {
+const Popup = ({ setisOpenPop, setErrorPopup }) => {
     const [showPopup, setShowPopup] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
     const [errStatus, setErrStatus] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         name: "",
         phone: "",
@@ -76,28 +111,21 @@ const Popup = ({ setisOpenPop }) => {
 
     const onSubmit = async (e) => {
         e.preventDefault();
+        if (submitting) return;
 
-        let emailToSend = {
-            name: name,
-            phone: phone,
-            email: email,
-            desc: message,
-        };
-
-        if (name !== "" && phone !== "" && email !== "" && message !== "") {
+        if (name.trim() !== "" && phone.trim() !== "" && email.trim() !== "" && message.trim() !== "") {
+            setSubmitting(true);
+            setErrStatus(false);
             try {
-                const result = await axios.post(
-                    "https://739o33ovd6.execute-api.ap-south-1.amazonaws.com/Production/",
-                    emailToSend
-                );
-                console.log("🚀 ~ onSubmit ~ result:", result)
-                // setShowSuccess(true);
-                // alert("Thanks for writing to us, we will get back");
-                setisOpenPop(true);
+                await sendToZoho({ name, phone, email, message });
+                setFormData({ name: "", phone: "", email: "", message: "" });
+                setisOpenPop(true);   // shows the existing thank-you popup on the home page
                 setShowPopup(false);
-
             } catch (err) {
-                setErrorPopup(true);
+                setErrStatus(true);
+                if (setErrorPopup) setErrorPopup(true);
+            } finally {
+                setSubmitting(false);
             }
         }
     };
@@ -112,7 +140,7 @@ const Popup = ({ setisOpenPop }) => {
             >
                 <p>
                     Oh snap! Something went wrong. Please drop an email at
-                    farmland_rhs@yahoo.co.in
+                    sales@rainyfilters.com
                 </p>
             </div>
         );
@@ -196,7 +224,7 @@ const Popup = ({ setisOpenPop }) => {
                                     </div>
                                     <div className="fominpt frmbtn mybutton">
                                         <div style={{ textAlign: 'center' }}>
-                                            <input type="submit" name="submit" value="Book a Free Session" />
+                                            <input type="submit" name="submit" value={submitting ? "Sending..." : "Book a Free Session"} disabled={submitting} />
                                         </div>
                                     </div>
                                 </form>
