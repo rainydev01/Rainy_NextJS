@@ -198,7 +198,7 @@ const Popup = ({ setisOpenPop, setErrorPopup }) => {
                                             value={phone}
                                             onChange={onChange}
                                             type="text"
-                                            name="Mobile"
+                                            name="phone"
                                             placeholder="Phone:"
                                             required
                                         />
