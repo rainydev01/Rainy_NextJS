@@ -6,8 +6,8 @@ import { MdClose } from 'react-icons/md';
 // so popup enquiries become Leads in Zoho CRM instead of going to the old AWS email program.
 const ZOHO = {
     action: "https://crm.zoho.in/crm/WebToLeadForm",
-    xnQsjsdp: "52b213634f01c06fda9863eb0023e7e44c9a70719595c6b29bbd7bddc9386dd3",
-    xmIwtLD: "9d83cd9300edc3d70b2f6d8bf0d5cbd31bf443868e5511e235874dbce4dfde80c4226c7a8d7586bba3025f5d1c57ddd6",
+    xnQsjsdp: "fb0387e857508fa2926575d708213e436eddbd9c182b131fb15ea1ff1d1bdb08",
+	xmIwtLD:  "4ec2402f78c2ac0eb6fb401aa336a7600f5a5a22485776463d29cd272a916e27461beebc47efd8707f30c6b0e0475593",
     actionType: "TGVhZHM=", // "Leads"
     returnURL: "https://www.rainyfilters.com/contact-us/enquire?submitted=true",
 };
@@ -28,7 +28,8 @@ const sendToZoho = async ({ name, phone, email, message }) => {
     body.append("aG9uZXlwb3Q", ""); // Zoho spam trap - must stay empty
     body.append("First Name", firstName);
     body.append("Last Name", lastName);
-    body.append("Phone", phone.trim());
+    body.append("Mobile", phone.trim());
+    body.append("Lead Source", "Website");
     body.append("Email", email.trim());
     body.append("Description", "[Website popup - RWH Consultancy] " + message.trim());
 
@@ -197,7 +198,7 @@ const Popup = ({ setisOpenPop, setErrorPopup }) => {
                                             value={phone}
                                             onChange={onChange}
                                             type="text"
-                                            name="phone"
+                                            name="Mobile"
                                             placeholder="Phone:"
                                             required
                                         />
